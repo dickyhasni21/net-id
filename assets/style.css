@@ -342,12 +342,15 @@ kbd {
   display: none !important;
 }
 
-/* Custom HTML Subtitle Overlay (kebal bug Chromium DirectComposition MPO saat fullscreen bersih!) */
+/* Custom HTML Subtitle Overlay (kebal bug Chromium DirectComposition MPO saat fullscreen bersih!)
+   Layer selalu tetap ter-composite (translateZ + 0.004 alpha anchor) saat subtitle aktif
+   agar Chromium tidak melakukan MPO promote/demote yang menelan cue pendek 1-1.5 detik! */
 .subtitle-overlay {
   position: absolute;
   left: 5%;
   right: 5%;
   bottom: 64px;
+  min-height: 2px;
   z-index: 12;
   display: flex;
   flex-direction: column;
@@ -356,12 +359,16 @@ kbd {
   text-align: center;
   pointer-events: none;
   user-select: none;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, contents;
+  background: rgba(0, 0, 0, 0.01);
   transition: bottom 0.22s ease;
 }
 
 .subtitle-overlay-top {
   top: 7%;
   bottom: auto;
+  background: transparent;
 }
 
 .player-shell:fullscreen .subtitle-overlay,

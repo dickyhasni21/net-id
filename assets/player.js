@@ -56,12 +56,14 @@
   let loadToken = 0;
   let activeTrackObjectUrls = [];
   let activeSubtitleList = [];
+  let parsedSubCues = []; // Array<Array<{ start, end, text, isTop }>>
   let desiredSubIdx = -1;
   let lastActiveSubIdx = 0;
   let syncingSubtitleTracks = false;
   let suppressTrackChangeUntil = 0;
   let fsIdleTimer = null;
   let lastRenderedCueSig = "";
+  let subRafId = null;
 
   const SUB_PREF_KEY = "filem_sub_pref";
   const SUB_SIZE_KEY = "filem_sub_size";
@@ -405,16 +407,102 @@
     qualitySelect.innerHTML = "";
   }
 
-  function hideSubtitleOverlay() {
+  function parseVttTime(ts) {
+    const m = String(ts || "")
+      .trim()
+      .match(/^(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/);
+    if (!m) return NaN;
+    const h = m[1] ? Number(m[1]) : 0;
+    const min = Number(m[2]);
+    const sec = Number(m[3]);
+    const ms = m[4] ? Number(m[4].padEnd(3, "0").slice(0, 3)) : 0;
+    return h * 3600 + min * 60 + sec + ms / 1000;
+  }
+
+  function parseVttCues(vttText) {
+    const normalized = String(vttText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/^\uFEFF/, "");
+    const lines = normalized.split("\n");
+    const cues = [];
+    const timeLineRe = /^\s*([0-9:. ,]+?)\s*-->\s*([0-9:. ,]+?)(?:\s+(.*))?$/;
+    let i = 0;
+
+    while (i < lines.length) {
+      const m = lines[i].match(timeLineRe);
+      if (!m) {
+        i++;
+        continue;
+      }
+      const start = parseVttTime(m[1]);
+      const end = parseVttTime(m[2]);
+      const settings = m[3] || "";
+      i++;
+
+      const bodyLines = [];
+      while (i < lines.length && lines[i].trim() !== "") {
+        bodyLines.push(lines[i]);
+        i++;
+      }
+
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+      const text = bodyLines.join("\n").trim();
+      if (!text) continue;
+
+      let isTop = false;
+      const lineMatch = settings.match(/\bline:(\d+(?:\.\d+)?)%?/i);
+      if (lineMatch) {
+        const lv = Number(lineMatch[1]);
+        if (Number.isFinite(lv) && lv >= 0 && lv <= 30) {
+          isTop = true;
+        }
+      }
+      cues.push({ start, end, text, isTop });
+    }
+    return cues;
+  }
+
+  function stopSubtitleRaf() {
+    if (subRafId !== null) {
+      cancelAnimationFrame(subRafId);
+      subRafId = null;
+    }
+  }
+
+  function ensureSubtitleRaf() {
+    if (subRafId !== null) return;
+    if (desiredSubIdx < 0 || isNativeVideoFullscreen() || videoEl.paused || videoEl.ended) {
+      return;
+    }
+    const tick = () => {
+      subRafId = null;
+      if (desiredSubIdx < 0 || isNativeVideoFullscreen()) return;
+      renderActiveSubtitleCues();
+      if (!videoEl.paused && !videoEl.ended) {
+        subRafId = requestAnimationFrame(tick);
+      }
+    };
+    subRafId = requestAnimationFrame(tick);
+  }
+
+  function clearSubtitleOverlayContent({ detachLayer = false } = {}) {
     lastRenderedCueSig = "";
     if (subtitleOverlayEl) {
       subtitleOverlayEl.innerHTML = "";
-      subtitleOverlayEl.classList.add("hidden");
+      if (detachLayer) {
+        subtitleOverlayEl.classList.add("hidden");
+      } else {
+        // Pertahankan layer tetap ter-composite (tidak display:none!) agar Chromium tidak
+        // masuk MPO overlay di jeda antar dialog (penyebab cue pendek 1-1.5s hilang!)
+        subtitleOverlayEl.classList.remove("hidden");
+      }
     }
     if (subtitleOverlayTopEl) {
       subtitleOverlayTopEl.innerHTML = "";
       subtitleOverlayTopEl.classList.add("hidden");
     }
+  }
+
+  function hideSubtitleOverlay() {
+    clearSubtitleOverlayContent({ detachLayer: true });
   }
 
   function isNativeVideoFullscreen() {
@@ -451,22 +539,33 @@
   function renderActiveSubtitleCues() {
     if (!subtitleOverlayEl) return;
 
-    // Jika berada di native <video> fullscreen (misal Firefox/Safari), serahkan ke renderer native browser
-    if (isNativeVideoFullscreen() || desiredSubIdx < 0 || desiredSubIdx >= videoEl.textTracks.length) {
+    // Jika subtitle mati atau berada di native <video> fullscreen (Firefox/Safari), sembunyikan overlay HTML
+    if (isNativeVideoFullscreen() || desiredSubIdx < 0 || desiredSubIdx >= parsedSubCues.length) {
       hideSubtitleOverlay();
       return;
     }
 
-    const track = videoEl.textTracks[desiredSubIdx];
-    const cues = track && track.activeCues ? Array.from(track.activeCues) : [];
-    if (!cues.length) {
-      if (lastRenderedCueSig !== "") {
-        hideSubtitleOverlay();
+    const cueList = parsedSubCues[desiredSubIdx] || [];
+    const nowT = videoEl.currentTime || 0;
+    const active = [];
+    for (let i = 0; i < cueList.length; i++) {
+      const c = cueList[i];
+      if (c.start <= nowT + 0.02 && c.end >= nowT) {
+        active.push(c);
+      } else if (c.start > nowT + 0.02) {
+        break;
+      }
+    }
+
+    if (!active.length) {
+      if (lastRenderedCueSig !== "__EMPTY__") {
+        clearSubtitleOverlayContent({ detachLayer: false });
+        lastRenderedCueSig = "__EMPTY__";
       }
       return;
     }
 
-    const sig = cues.map((c) => `${c.startTime}|${c.endTime}|${c.line}|${c.text}`).join("\n");
+    const sig = active.map((c) => `${c.start}|${c.end}|${c.isTop ? 1 : 0}|${c.text}`).join("\n");
     if (sig === lastRenderedCueSig) {
       return;
     }
@@ -477,15 +576,12 @@
     let hasBottom = false;
     let hasTop = false;
 
-    for (const cue of cues) {
-      const text = typeof cue.text === "string" ? cue.text.trim() : "";
-      if (!text) continue;
+    for (const cue of active) {
       const box = document.createElement("div");
       box.className = "subtitle-cue-box";
-      appendSanitizedCueContent(box, text);
+      appendSanitizedCueContent(box, cue.text);
 
-      const isTopCue = typeof cue.line === "number" && cue.line >= 0 && cue.line <= 30;
-      if (isTopCue && subtitleOverlayTopEl) {
+      if (cue.isTop && subtitleOverlayTopEl) {
         topFrag.appendChild(box);
         hasTop = true;
       } else {
@@ -495,11 +591,9 @@
     }
 
     subtitleOverlayEl.innerHTML = "";
+    subtitleOverlayEl.classList.remove("hidden");
     if (hasBottom) {
       subtitleOverlayEl.appendChild(bottomFrag);
-      subtitleOverlayEl.classList.remove("hidden");
-    } else {
-      subtitleOverlayEl.classList.add("hidden");
     }
 
     if (subtitleOverlayTopEl) {
@@ -572,6 +666,7 @@
   }
 
   function clearSubtitles() {
+    stopSubtitleRaf();
     hideSubtitleOverlay();
     for (const u of activeTrackObjectUrls) {
       try {
@@ -582,6 +677,7 @@
     }
     activeTrackObjectUrls = [];
     activeSubtitleList = [];
+    parsedSubCues = [];
     desiredSubIdx = -1;
     const oldTracks = videoEl.querySelectorAll("track");
     oldTracks.forEach((tr) => tr.remove());
@@ -653,7 +749,13 @@
       }
     }
     updateFsFloatingLabels();
+    lastRenderedCueSig = "";
     renderActiveSubtitleCues();
+    if (desiredSubIdx >= 0 && !isNativeVideoFullscreen()) {
+      ensureSubtitleRaf();
+    } else {
+      stopSubtitleRaf();
+    }
   }
 
   function enforceDesiredSubtitle() {
@@ -690,7 +792,8 @@
           if (!vttText.trim()) return;
           const blob = new Blob([vttText], { type: "text/vtt; charset=utf-8" });
           const blobUrl = URL.createObjectURL(blob);
-          loaded.push({ origIdx, sub, blobUrl });
+          const cues = parseVttCues(vttText);
+          loaded.push({ origIdx, sub, blobUrl, cues });
         } catch {
           // Abaikan subtitle yang gagal dimuat agar pemutaran video tetap mulus
         }
@@ -713,6 +816,7 @@
 
     activeSubtitleList = loaded.map((x) => x.sub);
     activeTrackObjectUrls = loaded.map((x) => x.blobUrl);
+    parsedSubCues = loaded.map((x) => x.cues || []);
 
     // Tentukan subtitle awal SEBELUM menempelkan <track> agar atribut `default` tepat
     // (mencegah browser me-reset track menjadi disabled saat loadedmetadata / fullscreen!)
@@ -1289,10 +1393,13 @@
   videoEl.addEventListener("playing", () => {
     showStatus("");
     enforceDesiredSubtitle();
+    ensureSubtitleRaf();
     bumpFullscreenActivity();
   });
 
   videoEl.addEventListener("pause", () => {
+    stopSubtitleRaf();
+    renderActiveSubtitleCues();
     bumpFullscreenActivity();
   });
 
