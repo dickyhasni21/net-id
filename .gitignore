@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Raw source videos & local HLS working folders (uploaded via GitHub API to filem-data-*, never via git push)
+raw_videos/
+*.ts
+*.m3u8
+*.vtt
+*.srt
+!previews/*.m3u8
+.upload_state.json
+.convert_state.json
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FILEM — Video Player</title>
+  <link rel="stylesheet" href="./assets/style.css?v=7" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+  <script src="./assets/player.js?v=7" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a id="brandHome" class="brand" href="./" title="Kembali ke galeri video">
+      <div class="brand-logo" aria-hidden="true">▶</div>
+      <div>
+        <h1>FILEM</h1>
+        <p class="brand-sub">Video Player</p>
+      </div>
+    </a>
+    <div class="topbar-actions">
+      <button id="backToGalleryBtn" class="btn btn-ghost hidden" type="button" title="Kembali ke daftar thumbnail">
+        ← Galeri
+      </button>
+      <span id="clipCountBadge" class="pill">Memuat...</span>
+      <button id="copyLinkBtn" class="btn btn-ghost" type="button" title="Salin tautan">
+        Salin Link
+      </button>
+    </div>
+  </header>
+
+  <section id="galleryView" class="gallery-view">
+    <div class="gallery-head">
+      <h2>Koleksi Video</h2>
+      <input
+        id="gallerySearchInput"
+        type="search"
+        class="search-input gallery-search"
+        placeholder="Cari judul video..."
+        autocomplete="off"
+      />
+    </div>
+    <div id="galleryGrid" class="gallery-grid" role="list">
+      <div class="empty-state">Memuat daftar video...</div>
+    </div>
+  </section>
+
+  <main id="playerView" class="layout hidden">
+    <section class="stage">
+      <div class="player-shell">
+        <video
+          id="videoPlayer"
+          controls
+          playsinline
+          preload="metadata"
+          crossorigin="anonymous"
+        ></video>
+        <div id="playerStatus" class="status-overlay hidden"></div>
+      </div>
+
+      <div class="info-card">
+        <div class="info-head">
+          <div>
+            <h2 id="clipTitle">Pilih video</h2>
+            <p id="clipDescription" class="clip-desc hidden"></p>
+          </div>
+          <div class="controls-bar">
+            <button id="prevBtn" class="btn" type="button" title="Video sebelumnya (P)">⏮ Prev</button>
+            <button id="nextBtn" class="btn" type="button" title="Video berikutnya (N)">Next ⏭</button>
+            <label class="toggle" title="Otomatis putar video berikutnya setelah selesai">
+              <input id="autoNextToggle" type="checkbox" checked />
+              <span>Auto-Next</span>
+            </label>
+            <select id="subtitleSelect" class="select hidden" aria-label="Pilih subtitle"></select>
+            <select id="subtitleSizeSelect" class="select hidden" aria-label="Ukuran teks subtitle" title="Ukuran teks subtitle">
+              <option value="sm">Teks: Kecil</option>
+              <option value="md" selected>Teks: Sedang</option>
+              <option value="lg">Teks: Besar</option>
+            </select>
+            <select id="qualitySelect" class="select hidden" aria-label="Pilih kualitas video"></select>
+          </div>
+        </div>
+
+        <div class="meta-row">
+          <span id="metaDuration" class="meta-chip">Durasi: —</span>
+          <span id="metaSubtitles" class="meta-chip hidden">Subtitle: —</span>
+        </div>
+
+        <div id="clipTags" class="tags-row hidden"></div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h3>Daftar Video</h3>
+        <input
+          id="searchInput"
+          type="search"
+          class="search-input"
+          placeholder="Cari judul..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div id="playlistContainer" class="playlist" role="list">
+        <div class="empty-state">Memuat daftar video...</div>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="footerBar" class="footer">
+    <span>Shortcut Player: <kbd>N</kbd> Next • <kbd>P</kbd> Prev • <kbd>C</kbd> Subtitle • <kbd>F</kbd> Fullscreen • <kbd>M</kbd> Mute</span>
+  </footer>
+</body>
+</html>
