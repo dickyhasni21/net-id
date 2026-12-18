@@ -484,7 +484,7 @@ class GitHubAPIClient:
             )
             commit_sha = new_commit["sha"]
             tree_sha = new_tree["sha"]
-            print(f"[Batch {plan.index}/{plan.total_batches}] Selesai ✓ (commit {commit_sha[:7]})")
+            print(f"[Batch {plan.index}/{plan.total_batches}] Selesai [OK] (commit {commit_sha[:7]})")
 
         return {
             "repo": f"{self.owner}/{repo_name}",

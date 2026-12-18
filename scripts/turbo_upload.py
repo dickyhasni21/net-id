@@ -298,7 +298,7 @@ def upload_folder_turbo(
             eta_str = f"{eta_h:02d}:{eta_m:02d}:{eta_s:02d}" if eta_h else f"{eta_m:02d}:{eta_s:02d}"
 
             print(
-                f"[Turbo {plan.index}/{plan.total_batches}] Selesai ✓ "
+                f"[Turbo {plan.index}/{plan.total_batches}] Selesai [OK] "
                 f"({dt:.1f}s | {mbps:.2f} MB/s | ETA {eta_str})",
                 flush=True,
             )
