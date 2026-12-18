@@ -7,8 +7,8 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-18T01:26:40Z",
-  "count": 1,
+  "generatedAt": "2026-12-18T02:47:33Z",
+  "count": 2,
   "clips": [
     {
       "id": "Pengabdi Setan (1982)",
@@ -43,6 +43,67 @@
           "label": "English",
           "src": "Pengabdi Setan (1982)/subs/english.vtt",
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/subs/english.vtt",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "The Sinking Of Van Der Wijck",
+      "folder": "The Sinking Of Van Der Wijck",
+      "title": "The Sinking Of Van Der Wijck",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-2",
+      "branch": "main",
+      "src": "The Sinking Of Van Der Wijck/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/index.m3u8",
+      "thumbnail": "The Sinking Of Van Der Wijck/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/thumb.jpg",
+      "duration": 9796.09,
+      "durationLabel": "2:43:16",
+      "segments": 1960,
+      "fileCount": 1968,
+      "sizeMB": 5672.1,
+      "createdAt": "2026-12-18T02:21:59Z",
+      "subtitles": [
+        {
+          "id": "indonesian",
+          "lang": "id",
+          "label": "Indonesia",
+          "src": "The Sinking Of Van Der Wijck/subs/indonesian.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/subs/indonesian.vtt",
+          "default": true
+        },
+        {
+          "id": "indonesian_original_forced",
+          "lang": "id",
+          "label": "Indonesia (Original Forced)",
+          "src": "The Sinking Of Van Der Wijck/subs/indonesian_original_forced.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/subs/indonesian_original_forced.vtt",
+          "default": false
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "The Sinking Of Van Der Wijck/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/subs/english.vtt",
+          "default": false
+        },
+        {
+          "id": "chinese_simplified",
+          "lang": "zh",
+          "label": "Chinese (Simplified)",
+          "src": "The Sinking Of Van Der Wijck/subs/chinese_simplified.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/subs/chinese_simplified.vtt",
+          "default": false
+        },
+        {
+          "id": "chinese_traditional",
+          "lang": "zh",
+          "label": "Chinese (Traditional)",
+          "src": "The Sinking Of Van Der Wijck/subs/chinese_traditional.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/subs/chinese_traditional.vtt",
           "default": false
         }
       ]
