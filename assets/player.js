@@ -64,6 +64,7 @@
   let fsIdleTimer = null;
   let lastRenderedCueSig = "";
   let subRafId = null;
+  let subRepaintToggle = false;
 
   const SUB_PREF_KEY = "filem_sub_pref";
   const SUB_SIZE_KEY = "filem_sub_size";
@@ -595,6 +596,11 @@
     if (hasBottom) {
       subtitleOverlayEl.appendChild(bottomFrag);
     }
+    // Paksa Chromium compositor langsung commit frame baru begitu cue berubah
+    subRepaintToggle = !subRepaintToggle;
+    subtitleOverlayEl.style.transform = subRepaintToggle
+      ? "translate3d(0, 0, 0)"
+      : "translate3d(0, 0.01px, 0)";
 
     if (subtitleOverlayTopEl) {
       subtitleOverlayTopEl.innerHTML = "";
@@ -1409,10 +1415,15 @@
     }
   });
 
-  videoEl.addEventListener("dblclick", (e) => {
-    e.preventDefault();
-    togglePlayerFullscreen();
-  });
+  videoEl.addEventListener(
+    "dblclick",
+    (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      togglePlayerFullscreen();
+    },
+    true
+  );
 
   function handleFullscreenChange() {
     suppressTrackChangeUntil = performance.now() + 500;

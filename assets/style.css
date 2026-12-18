@@ -334,6 +334,9 @@ kbd {
   height: 100%;
   display: block;
   background: #000;
+  /* opacity 0.999 mencegah Chromium/Windows DWM mempromosikan <video> ke hardware MPO plane
+     yang menyebabkan subtitle/overlay tidak ter-composite saat kontrol video menghilang! */
+  opacity: 0.999;
 }
 
 /* Sembunyikan tombol fullscreen bawaan <video> di Chromium agar fullscreen masuk via .player-shell
@@ -351,7 +354,7 @@ kbd {
   right: 5%;
   bottom: 64px;
   min-height: 2px;
-  z-index: 12;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -360,25 +363,22 @@ kbd {
   pointer-events: none;
   user-select: none;
   transform: translate3d(0, 0, 0);
-  will-change: transform, contents;
-  background: rgba(0, 0, 0, 0.01);
-  transition: bottom 0.22s ease;
 }
 
 .subtitle-overlay-top {
   top: 7%;
   bottom: auto;
-  background: transparent;
 }
 
 .player-shell:fullscreen .subtitle-overlay,
 .player-shell:-webkit-full-screen .subtitle-overlay {
-  bottom: 86px;
+  /* Selalu berada di atas area gambar video & di atas kontrol bar (tidak turun ke letterbox hitam) */
+  bottom: 11%;
 }
 
 .player-shell.fs-idle:fullscreen .subtitle-overlay,
 .player-shell.fs-idle:-webkit-full-screen .subtitle-overlay {
-  bottom: 36px;
+  bottom: 11%;
 }
 
 .player-shell:fullscreen .subtitle-overlay-top,
