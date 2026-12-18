@@ -7,8 +7,8 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-18T03:41:16Z",
-  "count": 3,
+  "generatedAt": "2026-12-18T06:17:14Z",
+  "count": 4,
   "clips": [
     {
       "id": "212 Warrior",
@@ -43,6 +43,51 @@
           "label": "English",
           "src": "212 Warrior/subs/english.vtt",
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-3/main/212%20Warrior/subs/english.vtt",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "Kartini Princess of Java",
+      "folder": "Kartini Princess of Java",
+      "title": "Kartini Princess of Java",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-4",
+      "branch": "main",
+      "src": "Kartini Princess of Java/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-4/main/Kartini%20Princess%20of%20Java/index.m3u8",
+      "thumbnail": "Kartini Princess of Java/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-4/main/Kartini%20Princess%20of%20Java/thumb.jpg",
+      "duration": 7104.38,
+      "durationLabel": "1:58:24",
+      "segments": 1421,
+      "fileCount": 1427,
+      "sizeMB": 4003.95,
+      "createdAt": "2026-12-18T05:49:11Z",
+      "subtitles": [
+        {
+          "id": "indonesian",
+          "lang": "id",
+          "label": "Indonesia",
+          "src": "Kartini Princess of Java/subs/indonesian.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-4/main/Kartini%20Princess%20of%20Java/subs/indonesian.vtt",
+          "default": true
+        },
+        {
+          "id": "indonesian_original_forced",
+          "lang": "id",
+          "label": "Indonesia (Original Forced)",
+          "src": "Kartini Princess of Java/subs/indonesian_original_forced.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-4/main/Kartini%20Princess%20of%20Java/subs/indonesian_original_forced.vtt",
+          "default": false
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "Kartini Princess of Java/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-4/main/Kartini%20Princess%20of%20Java/subs/english.vtt",
           "default": false
         }
       ]
