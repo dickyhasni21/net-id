@@ -56,6 +56,285 @@
   const SUB_PREF_KEY = "filem_sub_pref";
   const SUB_SIZE_KEY = "filem_sub_size";
 
+  // -------------------------------------------------------------------------
+  // Parallel Smart Lookahead Prefetcher (unduh 4-5 segmen .ts berikutnya
+  // secara paralel di RAM agar video bitrate tinggi 15-20+ Mbps bebas macet!)
+  // -------------------------------------------------------------------------
+  const PREFETCH_AHEAD = 5;
+  const MAX_CONCURRENT_PREFETCH = 4;
+  const MAX_PREFETCH_CACHE = 7;
+
+  function createPrefetchManager() {
+    let fragMapByLevel = new Map(); // level -> Array<{ sn, url }>
+    let cache = new Map(); // url -> { sn, controller, promise, done, data, finalUrl, tStart, tFirst, tEnd, byteLength }
+    let queue = []; // Array<{ sn, url }>
+    let inFlight = 0;
+    let lastSn = -1;
+
+    function abortEntry(url, entry) {
+      if (entry && entry.controller && !entry.done) {
+        try {
+          entry.controller.abort();
+        } catch {
+          // Ignore
+        }
+      }
+      cache.delete(url);
+    }
+
+    function reset() {
+      queue = [];
+      for (const [url, entry] of cache.entries()) {
+        abortEntry(url, entry);
+      }
+      cache.clear();
+      fragMapByLevel.clear();
+      inFlight = 0;
+      lastSn = -1;
+    }
+
+    function pruneForWindow(currentSn) {
+      const minKeep = currentSn;
+      const maxKeep = currentSn + PREFETCH_AHEAD + 1;
+      queue = queue.filter((item) => item.sn >= minKeep && item.sn <= maxKeep);
+      for (const [url, entry] of cache.entries()) {
+        if (entry.sn < minKeep || entry.sn > maxKeep) {
+          abortEntry(url, entry);
+        }
+      }
+      while (cache.size > MAX_PREFETCH_CACHE) {
+        const oldestKey = cache.keys().next().value;
+        if (!oldestKey) break;
+        abortEntry(oldestKey, cache.get(oldestKey));
+      }
+    }
+
+    function pumpQueue() {
+      while (inFlight < MAX_CONCURRENT_PREFETCH && queue.length > 0) {
+        const next = queue.shift();
+        if (!next || !next.url || cache.has(next.url)) continue;
+        if (cache.size >= MAX_PREFETCH_CACHE) break;
+
+        const controller = new AbortController();
+        const entry = {
+          sn: next.sn,
+          controller,
+          done: false,
+          failed: false,
+          data: null,
+          finalUrl: next.url,
+          tStart: performance.now(),
+          tFirst: 0,
+          tEnd: 0,
+          byteLength: 0,
+          promise: null,
+        };
+
+        inFlight++;
+        entry.promise = fetch(next.url, {
+          signal: controller.signal,
+          mode: "cors",
+          credentials: "omit",
+        })
+          .then(async (resp) => {
+            entry.tFirst = performance.now();
+            if (!resp.ok) {
+              throw new Error(`HTTP ${resp.status}`);
+            }
+            const buf = await resp.arrayBuffer();
+            entry.tEnd = performance.now();
+            entry.data = buf;
+            entry.byteLength = buf.byteLength;
+            entry.finalUrl = resp.url || next.url;
+            entry.done = true;
+            return entry;
+          })
+          .catch(() => {
+            entry.failed = true;
+            cache.delete(next.url);
+            return null;
+          })
+          .finally(() => {
+            inFlight = Math.max(0, inFlight - 1);
+            pumpQueue();
+          });
+
+        cache.set(next.url, entry);
+      }
+    }
+
+    function setLevelFragments(level, fragments) {
+      if (!Array.isArray(fragments)) return;
+      const list = fragments
+        .filter((f) => f && f.url && typeof f.sn === "number")
+        .map((f) => ({ sn: f.sn, url: f.url }));
+      fragMapByLevel.set(level, list);
+    }
+
+    function scheduleAhead(level, currentSn, currentUrl) {
+      const list = fragMapByLevel.get(level);
+      if (!list || !list.length) return;
+
+      let idx = list.findIndex((f) => f.sn === currentSn);
+      if (idx === -1 && currentUrl) {
+        idx = list.findIndex((f) => f.url === currentUrl);
+      }
+      if (idx === -1) return;
+
+      const isJump = lastSn >= 0 && Math.abs(currentSn - lastSn) > 3;
+      lastSn = currentSn;
+      if (isJump) {
+        pruneForWindow(currentSn);
+      } else {
+        // Buang segmen yang sudah lewat dari cache
+        for (const [url, entry] of cache.entries()) {
+          if (entry.sn < currentSn) {
+            abortEntry(url, entry);
+          }
+        }
+      }
+
+      for (let step = 1; step <= PREFETCH_AHEAD; step++) {
+        const target = list[idx + step];
+        if (!target) break;
+        if (cache.has(target.url)) continue;
+        if (queue.some((q) => q.url === target.url)) continue;
+        queue.push(target);
+      }
+      pumpQueue();
+    }
+
+    function takeCached(url) {
+      const entry = cache.get(url);
+      if (!entry || entry.failed) return null;
+      return entry;
+    }
+
+    function releaseUrl(url) {
+      cache.delete(url);
+    }
+
+    function clearPendingOnSeek() {
+      queue = [];
+      for (const [url, entry] of cache.entries()) {
+        abortEntry(url, entry);
+      }
+      cache.clear();
+    }
+
+    return {
+      reset,
+      setLevelFragments,
+      scheduleAhead,
+      takeCached,
+      releaseUrl,
+      clearPendingOnSeek,
+    };
+  }
+
+  const prefetchMgr = createPrefetchManager();
+
+  function createSmartFragLoaderClass(DefaultLoader) {
+    return class SmartPrefetchFragLoader {
+      constructor(config) {
+        this._inner = new DefaultLoader(config);
+        this.stats = this._inner.stats;
+        this.context = null;
+        this._aborted = false;
+      }
+
+      destroy() {
+        this._aborted = true;
+        if (this._inner) {
+          this._inner.destroy();
+        }
+      }
+
+      abort() {
+        this._aborted = true;
+        if (this.stats) {
+          this.stats.aborted = true;
+        }
+        if (this._inner) {
+          this._inner.abort();
+        }
+      }
+
+      load(context, config, callbacks) {
+        this.context = context;
+        this._aborted = false;
+
+        const isSimpleArrayBuf =
+          context &&
+          context.responseType === "arraybuffer" &&
+          context.rangeStart === undefined &&
+          context.rangeEnd === undefined &&
+          context.frag &&
+          typeof context.frag.sn === "number";
+
+        if (!isSimpleArrayBuf) {
+          this._inner.load(context, config, callbacks);
+          return;
+        }
+
+        const level = typeof context.frag.level === "number" ? context.frag.level : 0;
+        const sn = context.frag.sn;
+
+        // Picu prefetch paralel 5 segmen berikutnya seketika!
+        prefetchMgr.scheduleAhead(level, sn, context.url);
+
+        const hit = prefetchMgr.takeCached(context.url);
+        if (!hit) {
+          this._inner.load(context, config, callbacks);
+          return;
+        }
+
+        const now = performance.now();
+        const stats = this.stats;
+        stats.aborted = false;
+        stats.trequest = hit.tStart || now;
+        if (stats.loading) {
+          stats.loading.start = hit.tStart || now;
+        }
+
+        hit.promise.then((resolved) => {
+          prefetchMgr.releaseUrl(context.url);
+          if (this._aborted || stats.aborted) return;
+
+          if (!resolved || !resolved.data) {
+            // Prefetch gagal -> fallback mulus ke DefaultLoader dengan retry penuh hls.js
+            this._inner.load(context, config, callbacks);
+            return;
+          }
+
+          const tEnd = resolved.tEnd || performance.now();
+          const tFirst = resolved.tFirst || tEnd;
+          stats.tfirst = tFirst;
+          stats.tload = tEnd;
+          stats.loaded = resolved.byteLength;
+          stats.total = resolved.byteLength;
+          if (stats.loading) {
+            stats.loading.first = tFirst;
+            stats.loading.end = tEnd;
+          }
+          if (typeof callbacks.onProgress === "function") {
+            try {
+              callbacks.onProgress(stats, context, resolved.data, null);
+            } catch {
+              // Ignore
+            }
+          }
+          callbacks.onSuccess(
+            { url: resolved.finalUrl || context.url, data: resolved.data },
+            stats,
+            context,
+            null
+          );
+        });
+      }
+    };
+  }
+
   function encodePath(relPath) {
     return relPath
       .replace(/^\/+/, "")
@@ -107,6 +386,7 @@
   }
 
   function destroyHls() {
+    prefetchMgr.reset();
     if (hlsInstance) {
       hlsInstance.destroy();
       hlsInstance = null;
@@ -505,23 +785,33 @@
     loadSubtitlesForClip(clip, myToken);
 
     if (window.Hls && window.Hls.isSupported()) {
+      const SmartFragLoader = createSmartFragLoaderClass(window.Hls.DefaultConfig.loader);
       hlsInstance = new window.Hls({
         enableWorker: true,
         lowLatencyMode: false,
         autoStartLoad: true,
         startFragPrefetch: true,
-        maxBufferLength: 90,
-        maxMaxBufferLength: 180,
-        maxBufferSize: 120 * 1000 * 1000,
-        backBufferLength: 30,
-        frontBufferFlushThreshold: 180,
+        fLoader: SmartFragLoader,
+        // Buffer aman di bawah kuota 150 MB SourceBuffer Chrome + 5 segmen paralel di RAM
+        maxBufferLength: 45,
+        maxMaxBufferLength: 90,
+        maxBufferSize: 100 * 1000 * 1000,
+        backBufferLength: 15,
+        frontBufferFlushThreshold: 120,
         maxBufferHole: 0.5,
         maxFragLookUpTolerance: 0.25,
+        highBufferWatchdogPeriod: 2,
         nudgeOffset: 0.1,
-        nudgeMaxRetry: 5,
+        nudgeMaxRetry: 8,
         fragLoadingTimeOut: 45000,
         fragLoadingMaxRetry: 6,
         fragLoadingRetryDelay: 1000,
+      });
+
+      hlsInstance.on(window.Hls.Events.LEVEL_LOADED, (_event, data) => {
+        if (data && data.details && Array.isArray(data.details.fragments)) {
+          prefetchMgr.setLevelFragments(data.level, data.details.fragments);
+        }
       });
 
       hlsInstance.loadSource(withCacheBust(streamUrl));
@@ -767,6 +1057,7 @@
   videoEl.addEventListener("seeking", () => {
     const t = videoEl.currentTime || 0;
     if (!isTimeBuffered(t)) {
+      prefetchMgr.clearPendingOnSeek();
       showStatus(`Melompat ke ${formatTimestamp(t)}...`);
     }
   });
