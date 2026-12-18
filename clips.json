@@ -138,43 +138,6 @@
       ]
     },
     {
-      "id": "net-id",
-      "folder": "net-id",
-      "title": "net-id",
-      "description": "",
-      "tags": [],
-      "repo": "dickyhasni21/net-id-data-6",
-      "branch": "main",
-      "src": "net-id/index.m3u8",
-      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/net-id/index.m3u8",
-      "thumbnail": "net-id/thumb.jpg",
-      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/net-id/thumb.jpg",
-      "duration": 9119.43,
-      "durationLabel": "2:31:59",
-      "segments": 1824,
-      "fileCount": 1829,
-      "sizeMB": 5431.68,
-      "createdAt": "2026-12-18T22:23:37Z",
-      "subtitles": [
-        {
-          "id": "indonesian_original_forced",
-          "lang": "id",
-          "label": "Indonesia (Original Forced)",
-          "src": "net-id/subs/indonesian_original_forced.vtt",
-          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/net-id/subs/indonesian_original_forced.vtt",
-          "default": true
-        },
-        {
-          "id": "english",
-          "lang": "en",
-          "label": "English",
-          "src": "net-id/subs/english.vtt",
-          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/net-id/subs/english.vtt",
-          "default": false
-        }
-      ]
-    },
-    {
       "id": "Pengabdi Setan (1982)",
       "folder": "Pengabdi Setan (1982)",
       "title": "Pengabdi Setan (1982)",
@@ -207,6 +170,43 @@
           "label": "English",
           "src": "Pengabdi Setan (1982)/subs/english.vtt",
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/subs/english.vtt",
+          "default": false
+        }
+      ]
+    },
+    {
+      "id": "Stealing Raden Saleh",
+      "folder": "Stealing Raden Saleh",
+      "title": "Stealing Raden Saleh",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-6",
+      "branch": "main",
+      "src": "Stealing Raden Saleh/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/Stealing%20Raden%20Saleh/index.m3u8",
+      "thumbnail": "Stealing Raden Saleh/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/Stealing%20Raden%20Saleh/thumb.jpg",
+      "duration": 9119.43,
+      "durationLabel": "2:31:59",
+      "segments": 1824,
+      "fileCount": 1829,
+      "sizeMB": 5431.68,
+      "createdAt": "2026-12-18T22:23:37Z",
+      "subtitles": [
+        {
+          "id": "indonesian_original_forced",
+          "lang": "id",
+          "label": "Indonesia (Original Forced)",
+          "src": "Stealing Raden Saleh/subs/indonesian_original_forced.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/Stealing%20Raden%20Saleh/subs/indonesian_original_forced.vtt",
+          "default": true
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "Stealing Raden Saleh/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/Stealing%20Raden%20Saleh/subs/english.vtt",
           "default": false
         }
       ]
