@@ -7,9 +7,46 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-18T02:47:33Z",
-  "count": 2,
+  "generatedAt": "2026-12-18T03:41:16Z",
+  "count": 3,
   "clips": [
+    {
+      "id": "212 Warrior",
+      "folder": "212 Warrior",
+      "title": "212 Warrior",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-3",
+      "branch": "main",
+      "src": "212 Warrior/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-3/main/212%20Warrior/index.m3u8",
+      "thumbnail": "212 Warrior/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-3/main/212%20Warrior/thumb.jpg",
+      "duration": 7414.54,
+      "durationLabel": "2:03:35",
+      "segments": 1854,
+      "fileCount": 1859,
+      "sizeMB": 4744.0,
+      "createdAt": "2026-12-18T03:05:49Z",
+      "subtitles": [
+        {
+          "id": "indonesian",
+          "lang": "id",
+          "label": "Indonesia",
+          "src": "212 Warrior/subs/indonesian.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-3/main/212%20Warrior/subs/indonesian.vtt",
+          "default": true
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "212 Warrior/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-3/main/212%20Warrior/subs/english.vtt",
+          "default": false
+        }
+      ]
+    },
     {
       "id": "Pengabdi Setan (1982)",
       "folder": "Pengabdi Setan (1982)",
