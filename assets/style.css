@@ -321,7 +321,7 @@ kbd {
   background: #000;
 }
 
-.player-shell video::cue {
+video::cue {
   background-color: rgba(6, 10, 18, 0.78);
   color: #ffffff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
@@ -330,16 +330,36 @@ kbd {
   font-size: 1.05rem;
 }
 
-.player-shell video.sub-size-sm::cue {
+video.sub-size-sm::cue {
   font-size: 0.85rem;
 }
 
-.player-shell video.sub-size-md::cue {
+video.sub-size-md::cue {
   font-size: 1.08rem;
 }
 
-.player-shell video.sub-size-lg::cue {
+video.sub-size-lg::cue {
   font-size: 1.38rem;
+}
+
+video:fullscreen::cue,
+video:-webkit-full-screen::cue {
+  font-size: 2.1vw;
+}
+
+video.sub-size-sm:fullscreen::cue,
+video.sub-size-sm:-webkit-full-screen::cue {
+  font-size: 1.6vw;
+}
+
+video.sub-size-md:fullscreen::cue,
+video.sub-size-md:-webkit-full-screen::cue {
+  font-size: 2.1vw;
+}
+
+video.sub-size-lg:fullscreen::cue,
+video.sub-size-lg:-webkit-full-screen::cue {
+  font-size: 2.7vw;
 }
 
 .thumb-cc-badge {

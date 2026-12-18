@@ -50,8 +50,10 @@
   let loadToken = 0;
   let activeTrackObjectUrls = [];
   let activeSubtitleList = [];
+  let desiredSubIdx = -1;
   let lastActiveSubIdx = 0;
   let syncingSubtitleTracks = false;
+  let suppressTrackChangeUntil = 0;
 
   const SUB_PREF_KEY = "filem_sub_pref";
   const SUB_SIZE_KEY = "filem_sub_size";
@@ -405,6 +407,7 @@
     }
     activeTrackObjectUrls = [];
     activeSubtitleList = [];
+    desiredSubIdx = -1;
     const oldTracks = videoEl.querySelectorAll("track");
     oldTracks.forEach((tr) => tr.remove());
 
@@ -435,23 +438,48 @@
     }
   }
 
-  function setActiveSubtitleIndex(targetIdx, { savePref = true } = {}) {
+  function setActiveSubtitleIndex(targetIdx, { savePref = true, forceRepaint = false } = {}) {
+    desiredSubIdx = targetIdx >= 0 && targetIdx < activeSubtitleList.length ? targetIdx : -1;
     const tracks = videoEl.textTracks;
     syncingSubtitleTracks = true;
+    suppressTrackChangeUntil = performance.now() + 450;
     try {
       for (let i = 0; i < tracks.length; i++) {
-        tracks[i].mode = i === targetIdx ? "showing" : "disabled";
+        if (i === desiredSubIdx) {
+          if (forceRepaint && tracks[i].mode === "showing") {
+            tracks[i].mode = "hidden";
+          }
+          tracks[i].mode = "showing";
+        } else {
+          tracks[i].mode = "disabled";
+        }
       }
     } finally {
       syncingSubtitleTracks = false;
     }
-    if (subtitleSelect) {
-      subtitleSelect.value = String(targetIdx >= 0 && targetIdx < tracks.length ? targetIdx : -1);
+    if (forceRepaint && desiredSubIdx >= 0 && desiredSubIdx < tracks.length) {
+      const idxCopy = desiredSubIdx;
+      requestAnimationFrame(() => {
+        if (desiredSubIdx !== idxCopy) return;
+        const tr = videoEl.textTracks[idxCopy];
+        if (!tr) return;
+        syncingSubtitleTracks = true;
+        suppressTrackChangeUntil = performance.now() + 300;
+        try {
+          tr.mode = "hidden";
+          tr.mode = "showing";
+        } finally {
+          syncingSubtitleTracks = false;
+        }
+      });
     }
-    if (targetIdx >= 0 && targetIdx < activeSubtitleList.length) {
-      lastActiveSubIdx = targetIdx;
+    if (subtitleSelect) {
+      subtitleSelect.value = String(desiredSubIdx);
+    }
+    if (desiredSubIdx >= 0 && desiredSubIdx < activeSubtitleList.length) {
+      lastActiveSubIdx = desiredSubIdx;
       if (savePref) {
-        const chosen = activeSubtitleList[targetIdx];
+        const chosen = activeSubtitleList[desiredSubIdx];
         try {
           localStorage.setItem(SUB_PREF_KEY, chosen.lang && chosen.lang !== "und" ? chosen.lang : chosen.label);
         } catch {
@@ -465,6 +493,11 @@
         // Ignore
       }
     }
+  }
+
+  function enforceDesiredSubtitle({ forceRepaint = false } = {}) {
+    if (!activeSubtitleList.length) return;
+    setActiveSubtitleIndex(desiredSubIdx, { savePref: false, forceRepaint });
   }
 
   async function resolveSubtitleUrl(clip, sub) {
@@ -520,38 +553,8 @@
     activeSubtitleList = loaded.map((x) => x.sub);
     activeTrackObjectUrls = loaded.map((x) => x.blobUrl);
 
-    if (subtitleSelect) {
-      subtitleSelect.innerHTML = "";
-      const offOpt = document.createElement("option");
-      offOpt.value = "-1";
-      offOpt.textContent = "CC: Off";
-      subtitleSelect.appendChild(offOpt);
-    }
-
-    loaded.forEach(({ sub, blobUrl }, idx) => {
-      const trackEl = document.createElement("track");
-      trackEl.kind = "subtitles";
-      trackEl.label = sub.label || sub.id || `Sub ${idx + 1}`;
-      trackEl.srclang = sub.lang && sub.lang !== "und" ? sub.lang : "en";
-      trackEl.src = blobUrl;
-      videoEl.appendChild(trackEl);
-
-      if (subtitleSelect) {
-        const opt = document.createElement("option");
-        opt.value = String(idx);
-        opt.textContent = `CC: ${trackEl.label}`;
-        subtitleSelect.appendChild(opt);
-      }
-    });
-
-    if (subtitleSelect) subtitleSelect.classList.remove("hidden");
-    if (subtitleSizeSelect) subtitleSizeSelect.classList.remove("hidden");
-    if (metaSubtitlesEl) {
-      metaSubtitlesEl.textContent = `Subtitle: ${loaded.length} bahasa`;
-      metaSubtitlesEl.classList.remove("hidden");
-    }
-
-    // Pilih subtitle awal sesuai preferensi tersimpan atau default dari metadata
+    // Tentukan subtitle awal SEBELUM menempelkan <track> agar atribut `default` tepat
+    // (mencegah browser me-reset track menjadi disabled saat loadedmetadata / fullscreen!)
     let savedPref = "";
     try {
       savedPref = localStorage.getItem(SUB_PREF_KEY) || "";
@@ -575,14 +578,54 @@
         initialIdx = 0;
       }
     }
+    desiredSubIdx = initialIdx;
     lastActiveSubIdx = initialIdx >= 0 ? initialIdx : 0;
 
-    // Terapkan setelah track terpasang di DOM
+    if (subtitleSelect) {
+      subtitleSelect.innerHTML = "";
+      const offOpt = document.createElement("option");
+      offOpt.value = "-1";
+      offOpt.textContent = "CC: Off";
+      subtitleSelect.appendChild(offOpt);
+    }
+
+    loaded.forEach(({ sub, blobUrl }, idx) => {
+      const trackEl = document.createElement("track");
+      trackEl.kind = "subtitles";
+      trackEl.label = sub.label || sub.id || `Sub ${idx + 1}`;
+      trackEl.srclang = sub.lang && sub.lang !== "und" ? sub.lang : "en";
+      trackEl.src = blobUrl;
+      if (idx === initialIdx) {
+        trackEl.default = true;
+      }
+      trackEl.addEventListener("load", () => {
+        if (myToken === loadToken) {
+          enforceDesiredSubtitle({ forceRepaint: true });
+        }
+      });
+      videoEl.appendChild(trackEl);
+
+      if (subtitleSelect) {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `CC: ${trackEl.label}`;
+        subtitleSelect.appendChild(opt);
+      }
+    });
+
+    if (subtitleSelect) subtitleSelect.classList.remove("hidden");
+    if (subtitleSizeSelect) subtitleSizeSelect.classList.remove("hidden");
+    if (metaSubtitlesEl) {
+      metaSubtitlesEl.textContent = `Subtitle: ${loaded.length} bahasa`;
+      metaSubtitlesEl.classList.remove("hidden");
+    }
+
+    enforceDesiredSubtitle({ forceRepaint: true });
     setTimeout(() => {
       if (myToken === loadToken) {
-        setActiveSubtitleIndex(initialIdx, { savePref: false });
+        enforceDesiredSubtitle({ forceRepaint: true });
       }
-    }, 60);
+    }, 120);
   }
 
   function stopPlayback() {
@@ -791,6 +834,10 @@
         lowLatencyMode: false,
         autoStartLoad: true,
         startFragPrefetch: true,
+        // Nonaktifkan pengambilalihan textTracks internal hls.js agar tidak mematikan <track> eksternal
+        enableWebVTT: false,
+        enableIMSC1: false,
+        enableCEA708Captions: false,
         fLoader: SmartFragLoader,
         // Buffer aman di bawah kuota 150 MB SourceBuffer Chrome + 5 segmen paralel di RAM
         maxBufferLength: 45,
@@ -1066,9 +1113,25 @@
     showStatus("");
   });
 
+  videoEl.addEventListener("loadedmetadata", () => {
+    enforceDesiredSubtitle({ forceRepaint: true });
+  });
+
   videoEl.addEventListener("playing", () => {
     showStatus("");
+    enforceDesiredSubtitle({ forceRepaint: false });
   });
+
+  function handleFullscreenChange() {
+    // Saat masuk/keluar fullscreen, paksa Chromium me-repaint cue aktif secara instan
+    suppressTrackChangeUntil = performance.now() + 600;
+    setTimeout(() => {
+      enforceDesiredSubtitle({ forceRepaint: true });
+    }, 80);
+  }
+
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 
   videoEl.addEventListener("waiting", () => {
     if (!videoEl.seeking) {
@@ -1116,7 +1179,9 @@
 
   if (videoEl.textTracks && typeof videoEl.textTracks.addEventListener === "function") {
     videoEl.textTracks.addEventListener("change", () => {
-      if (syncingSubtitleTracks || !subtitleSelect) return;
+      if (syncingSubtitleTracks || performance.now() < suppressTrackChangeUntil || !subtitleSelect) {
+        return;
+      }
       let showingIdx = -1;
       for (let i = 0; i < videoEl.textTracks.length; i++) {
         if (videoEl.textTracks[i].mode === "showing") {
@@ -1124,6 +1189,7 @@
           break;
         }
       }
+      desiredSubIdx = showingIdx;
       subtitleSelect.value = String(showingIdx);
       if (showingIdx >= 0) {
         lastActiveSubIdx = showingIdx;
