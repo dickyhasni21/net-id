@@ -13,7 +13,13 @@
   const gallerySearchInput = document.getElementById("gallerySearchInput");
   const playerViewEl = document.getElementById("playerView");
 
+  const playerShellEl = document.getElementById("playerShell");
   const videoEl = document.getElementById("videoPlayer");
+  const subtitleOverlayEl = document.getElementById("subtitleOverlay");
+  const subtitleOverlayTopEl = document.getElementById("subtitleOverlayTop");
+  const fsToggleBtn = document.getElementById("fsToggleBtn");
+  const fsSubCycleBtn = document.getElementById("fsSubCycleBtn");
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
   const statusEl = document.getElementById("playerStatus");
   const clipCountBadge = document.getElementById("clipCountBadge");
   const clipTitleEl = document.getElementById("clipTitle");
@@ -54,6 +60,8 @@
   let lastActiveSubIdx = 0;
   let syncingSubtitleTracks = false;
   let suppressTrackChangeUntil = 0;
+  let fsIdleTimer = null;
+  let lastRenderedCueSig = "";
 
   const SUB_PREF_KEY = "filem_sub_pref";
   const SUB_SIZE_KEY = "filem_sub_size";
@@ -397,7 +405,174 @@
     qualitySelect.innerHTML = "";
   }
 
+  function hideSubtitleOverlay() {
+    lastRenderedCueSig = "";
+    if (subtitleOverlayEl) {
+      subtitleOverlayEl.innerHTML = "";
+      subtitleOverlayEl.classList.add("hidden");
+    }
+    if (subtitleOverlayTopEl) {
+      subtitleOverlayTopEl.innerHTML = "";
+      subtitleOverlayTopEl.classList.add("hidden");
+    }
+  }
+
+  function isNativeVideoFullscreen() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    return fsEl === videoEl;
+  }
+
+  function appendSanitizedCueContent(container, rawText) {
+    // Render aman hanya tag <i>, <b>, <u>, <br> dari WebVTT (0 risiko XSS)
+    const tokenRe = /(<\/?(?:i|b|u)\s*>|<br\s*\/?>)/gi;
+    const parts = String(rawText || "").split(tokenRe);
+    const stack = [container];
+
+    for (const part of parts) {
+      if (!part) continue;
+      const low = part.toLowerCase().replace(/\s+/g, "");
+      if (low === "<br>" || low === "<br/>") {
+        stack[stack.length - 1].appendChild(document.createElement("br"));
+      } else if (low === "<i>" || low === "<b>" || low === "<u>") {
+        const el = document.createElement(low.slice(1, 2));
+        stack[stack.length - 1].appendChild(el);
+        stack.push(el);
+      } else if (low === "</i>" || low === "</b>" || low === "</u>") {
+        const tag = low.slice(2, 3).toUpperCase();
+        if (stack.length > 1 && stack[stack.length - 1].tagName === tag) {
+          stack.pop();
+        }
+      } else {
+        stack[stack.length - 1].appendChild(document.createTextNode(part));
+      }
+    }
+  }
+
+  function renderActiveSubtitleCues() {
+    if (!subtitleOverlayEl) return;
+
+    // Jika berada di native <video> fullscreen (misal Firefox/Safari), serahkan ke renderer native browser
+    if (isNativeVideoFullscreen() || desiredSubIdx < 0 || desiredSubIdx >= videoEl.textTracks.length) {
+      hideSubtitleOverlay();
+      return;
+    }
+
+    const track = videoEl.textTracks[desiredSubIdx];
+    const cues = track && track.activeCues ? Array.from(track.activeCues) : [];
+    if (!cues.length) {
+      if (lastRenderedCueSig !== "") {
+        hideSubtitleOverlay();
+      }
+      return;
+    }
+
+    const sig = cues.map((c) => `${c.startTime}|${c.endTime}|${c.line}|${c.text}`).join("\n");
+    if (sig === lastRenderedCueSig) {
+      return;
+    }
+    lastRenderedCueSig = sig;
+
+    const bottomFrag = document.createDocumentFragment();
+    const topFrag = document.createDocumentFragment();
+    let hasBottom = false;
+    let hasTop = false;
+
+    for (const cue of cues) {
+      const text = typeof cue.text === "string" ? cue.text.trim() : "";
+      if (!text) continue;
+      const box = document.createElement("div");
+      box.className = "subtitle-cue-box";
+      appendSanitizedCueContent(box, text);
+
+      const isTopCue = typeof cue.line === "number" && cue.line >= 0 && cue.line <= 30;
+      if (isTopCue && subtitleOverlayTopEl) {
+        topFrag.appendChild(box);
+        hasTop = true;
+      } else {
+        bottomFrag.appendChild(box);
+        hasBottom = true;
+      }
+    }
+
+    subtitleOverlayEl.innerHTML = "";
+    if (hasBottom) {
+      subtitleOverlayEl.appendChild(bottomFrag);
+      subtitleOverlayEl.classList.remove("hidden");
+    } else {
+      subtitleOverlayEl.classList.add("hidden");
+    }
+
+    if (subtitleOverlayTopEl) {
+      subtitleOverlayTopEl.innerHTML = "";
+      if (hasTop) {
+        subtitleOverlayTopEl.appendChild(topFrag);
+        subtitleOverlayTopEl.classList.remove("hidden");
+      } else {
+        subtitleOverlayTopEl.classList.add("hidden");
+      }
+    }
+  }
+
+  function updateFsFloatingLabels() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    const isFs = Boolean(fsEl);
+    if (fsToggleBtn) {
+      fsToggleBtn.textContent = isFs ? "✕ Keluar Fullscreen" : "⛶ Fullscreen";
+    }
+    if (fullscreenBtn) {
+      fullscreenBtn.textContent = isFs ? "✕ Keluar" : "⛶ Fullscreen";
+    }
+    if (fsSubCycleBtn) {
+      if (!activeSubtitleList.length) {
+        fsSubCycleBtn.classList.add("hidden");
+      } else {
+        const label =
+          desiredSubIdx >= 0 && activeSubtitleList[desiredSubIdx]
+            ? activeSubtitleList[desiredSubIdx].label
+            : "Off";
+        fsSubCycleBtn.textContent = `CC: ${label}`;
+        fsSubCycleBtn.classList.remove("hidden");
+      }
+    }
+  }
+
+  function togglePlayerFullscreen() {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+      return;
+    }
+    const target = playerShellEl || videoEl;
+    const req = target.requestFullscreen || target.webkitRequestFullscreen;
+    if (req) {
+      try {
+        const p = req.call(target);
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  function bumpFullscreenActivity() {
+    if (!playerShellEl) return;
+    playerShellEl.classList.remove("fs-idle");
+    if (fsIdleTimer) {
+      clearTimeout(fsIdleTimer);
+      fsIdleTimer = null;
+    }
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl === playerShellEl && !videoEl.paused) {
+      fsIdleTimer = setTimeout(() => {
+        if ((document.fullscreenElement || document.webkitFullscreenElement) === playerShellEl && !videoEl.paused) {
+          playerShellEl.classList.add("fs-idle");
+        }
+      }, 2500);
+    }
+  }
+
   function clearSubtitles() {
+    hideSubtitleOverlay();
     for (const u of activeTrackObjectUrls) {
       try {
         URL.revokeObjectURL(u);
@@ -422,10 +597,15 @@
       metaSubtitlesEl.classList.add("hidden");
       metaSubtitlesEl.textContent = "";
     }
+    updateFsFloatingLabels();
   }
 
   function applySubtitleSize(size) {
     const valid = size === "sm" || size === "lg" ? size : "md";
+    if (playerShellEl) {
+      playerShellEl.classList.remove("sub-size-sm", "sub-size-md", "sub-size-lg");
+      playerShellEl.classList.add(`sub-size-${valid}`);
+    }
     videoEl.classList.remove("sub-size-sm", "sub-size-md", "sub-size-lg");
     videoEl.classList.add(`sub-size-${valid}`);
     if (subtitleSizeSelect) {
@@ -438,40 +618,19 @@
     }
   }
 
-  function setActiveSubtitleIndex(targetIdx, { savePref = true, forceRepaint = false } = {}) {
+  function setActiveSubtitleIndex(targetIdx, { savePref = true } = {}) {
     desiredSubIdx = targetIdx >= 0 && targetIdx < activeSubtitleList.length ? targetIdx : -1;
     const tracks = videoEl.textTracks;
+    const nativeMode = isNativeVideoFullscreen() ? "showing" : "hidden";
+
     syncingSubtitleTracks = true;
     suppressTrackChangeUntil = performance.now() + 450;
     try {
       for (let i = 0; i < tracks.length; i++) {
-        if (i === desiredSubIdx) {
-          if (forceRepaint && tracks[i].mode === "showing") {
-            tracks[i].mode = "hidden";
-          }
-          tracks[i].mode = "showing";
-        } else {
-          tracks[i].mode = "disabled";
-        }
+        tracks[i].mode = i === desiredSubIdx ? nativeMode : "disabled";
       }
     } finally {
       syncingSubtitleTracks = false;
-    }
-    if (forceRepaint && desiredSubIdx >= 0 && desiredSubIdx < tracks.length) {
-      const idxCopy = desiredSubIdx;
-      requestAnimationFrame(() => {
-        if (desiredSubIdx !== idxCopy) return;
-        const tr = videoEl.textTracks[idxCopy];
-        if (!tr) return;
-        syncingSubtitleTracks = true;
-        suppressTrackChangeUntil = performance.now() + 300;
-        try {
-          tr.mode = "hidden";
-          tr.mode = "showing";
-        } finally {
-          syncingSubtitleTracks = false;
-        }
-      });
     }
     if (subtitleSelect) {
       subtitleSelect.value = String(desiredSubIdx);
@@ -493,11 +652,13 @@
         // Ignore
       }
     }
+    updateFsFloatingLabels();
+    renderActiveSubtitleCues();
   }
 
-  function enforceDesiredSubtitle({ forceRepaint = false } = {}) {
+  function enforceDesiredSubtitle() {
     if (!activeSubtitleList.length) return;
-    setActiveSubtitleIndex(desiredSubIdx, { savePref: false, forceRepaint });
+    setActiveSubtitleIndex(desiredSubIdx, { savePref: false });
   }
 
   async function resolveSubtitleUrl(clip, sub) {
@@ -595,15 +756,22 @@
       trackEl.label = sub.label || sub.id || `Sub ${idx + 1}`;
       trackEl.srclang = sub.lang && sub.lang !== "und" ? sub.lang : "en";
       trackEl.src = blobUrl;
-      if (idx === initialIdx) {
-        trackEl.default = true;
-      }
       trackEl.addEventListener("load", () => {
         if (myToken === loadToken) {
-          enforceDesiredSubtitle({ forceRepaint: true });
+          enforceDesiredSubtitle();
         }
       });
       videoEl.appendChild(trackEl);
+
+      // Pasang listener cuechange langsung pada TextTrack agar overlay HTML instan tiap ganti dialog!
+      const tt = trackEl.track;
+      if (tt) {
+        tt.addEventListener("cuechange", () => {
+          if (myToken === loadToken && idx === desiredSubIdx) {
+            renderActiveSubtitleCues();
+          }
+        });
+      }
 
       if (subtitleSelect) {
         const opt = document.createElement("option");
@@ -620,10 +788,10 @@
       metaSubtitlesEl.classList.remove("hidden");
     }
 
-    enforceDesiredSubtitle({ forceRepaint: true });
+    enforceDesiredSubtitle();
     setTimeout(() => {
       if (myToken === loadToken) {
-        enforceDesiredSubtitle({ forceRepaint: true });
+        enforceDesiredSubtitle();
       }
     }, 120);
   }
@@ -1111,27 +1279,76 @@
 
   videoEl.addEventListener("seeked", () => {
     showStatus("");
+    renderActiveSubtitleCues();
   });
 
   videoEl.addEventListener("loadedmetadata", () => {
-    enforceDesiredSubtitle({ forceRepaint: true });
+    enforceDesiredSubtitle();
   });
 
   videoEl.addEventListener("playing", () => {
     showStatus("");
-    enforceDesiredSubtitle({ forceRepaint: false });
+    enforceDesiredSubtitle();
+    bumpFullscreenActivity();
+  });
+
+  videoEl.addEventListener("pause", () => {
+    bumpFullscreenActivity();
+  });
+
+  videoEl.addEventListener("timeupdate", () => {
+    if (desiredSubIdx >= 0 && !isNativeVideoFullscreen()) {
+      renderActiveSubtitleCues();
+    }
+  });
+
+  videoEl.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+    togglePlayerFullscreen();
   });
 
   function handleFullscreenChange() {
-    // Saat masuk/keluar fullscreen, paksa Chromium me-repaint cue aktif secara instan
-    suppressTrackChangeUntil = performance.now() + 600;
-    setTimeout(() => {
-      enforceDesiredSubtitle({ forceRepaint: true });
-    }, 80);
+    suppressTrackChangeUntil = performance.now() + 500;
+    if (playerShellEl) {
+      playerShellEl.classList.remove("fs-idle");
+    }
+    updateFsFloatingLabels();
+    enforceDesiredSubtitle();
+    bumpFullscreenActivity();
   }
 
   document.addEventListener("fullscreenchange", handleFullscreenChange);
   document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+
+  if (playerShellEl) {
+    playerShellEl.addEventListener("mousemove", bumpFullscreenActivity);
+    playerShellEl.addEventListener("mousedown", bumpFullscreenActivity);
+    playerShellEl.addEventListener("touchstart", bumpFullscreenActivity, { passive: true });
+  }
+
+  if (fsToggleBtn) {
+    fsToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      togglePlayerFullscreen();
+    });
+  }
+
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener("click", () => {
+      togglePlayerFullscreen();
+    });
+  }
+
+  if (fsSubCycleBtn) {
+    fsSubCycleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!activeSubtitleList.length) return;
+      // Siklus: bahasa 0 -> bahasa 1 -> ... -> Off (-1) -> bahasa 0
+      const nextIdx = desiredSubIdx + 1 >= activeSubtitleList.length ? -1 : desiredSubIdx + 1;
+      setActiveSubtitleIndex(nextIdx, { savePref: true });
+      bumpFullscreenActivity();
+    });
+  }
 
   videoEl.addEventListener("waiting", () => {
     if (!videoEl.seeking) {
@@ -1261,11 +1478,7 @@
     } else if (e.key === "m" || e.key === "M") {
       videoEl.muted = !videoEl.muted;
     } else if (e.key === "f" || e.key === "F") {
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else {
-        videoEl.requestFullscreen?.().catch(() => {});
-      }
+      togglePlayerFullscreen();
     }
   });
 
