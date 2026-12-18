@@ -7,7 +7,45 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-18T00:37:02Z",
-  "count": 0,
-  "clips": []
+  "generatedAt": "2026-12-18T01:26:40Z",
+  "count": 1,
+  "clips": [
+    {
+      "id": "Pengabdi Setan (1982)",
+      "folder": "Pengabdi Setan (1982)",
+      "title": "Pengabdi Setan (1982)",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-1",
+      "branch": "main",
+      "src": "Pengabdi Setan (1982)/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/index.m3u8",
+      "thumbnail": "Pengabdi Setan (1982)/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/thumb.jpg",
+      "duration": 5507.41,
+      "durationLabel": "1:31:47",
+      "segments": 2152,
+      "fileCount": 2157,
+      "sizeMB": 11162.46,
+      "createdAt": "2026-12-18T00:45:48Z",
+      "subtitles": [
+        {
+          "id": "indonesia",
+          "lang": "id",
+          "label": "Indonesia",
+          "src": "Pengabdi Setan (1982)/subs/indonesia.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/subs/indonesia.vtt",
+          "default": true
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "Pengabdi Setan (1982)/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/subs/english.vtt",
+          "default": false
+        }
+      ]
+    }
+  ]
 }
