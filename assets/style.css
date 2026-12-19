@@ -401,7 +401,15 @@ kbd {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98), 0 0 2px rgba(0, 0, 0, 0.95);
   white-space: pre-wrap;
   word-break: break-word;
+  unicode-bidi: plaintext;
   font-size: clamp(14px, 1.55vw, 22px);
+}
+
+.subtitle-cue-box.subtitle-cue-rtl {
+  direction: rtl;
+  unicode-bidi: isolate;
+  font-family: "Segoe UI", "Tahoma", "Noto Sans Arabic", "Arial", sans-serif;
+  line-height: 1.55;
 }
 
 .player-shell.sub-size-sm .subtitle-cue-box {
