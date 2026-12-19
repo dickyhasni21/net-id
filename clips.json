@@ -7,7 +7,7 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-18T22:38:25Z",
+  "generatedAt": "2026-12-19T00:46:14Z",
   "count": 6,
   "clips": [
     {
@@ -45,7 +45,9 @@
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-3/main/212%20Warrior/subs/english.vtt",
           "default": false
         }
-      ]
+      ],
+      "imdbId": "tt6730970",
+      "thumbVersion": "1797641157"
     },
     {
       "id": "Agak Laen",
@@ -90,7 +92,9 @@
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-5/main/Agak%20Laen/subs/english.vtt",
           "default": false
         }
-      ]
+      ],
+      "imdbId": "tt28856462",
+      "thumbVersion": "1797641157"
     },
     {
       "id": "Kartini Princess of Java",
@@ -135,7 +139,9 @@
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-4/main/Kartini%20Princess%20of%20Java/subs/english.vtt",
           "default": false
         }
-      ]
+      ],
+      "imdbId": "tt5882416",
+      "thumbVersion": "1797641157"
     },
     {
       "id": "Pengabdi Setan (1982)",
@@ -172,7 +178,9 @@
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-1/main/Pengabdi%20Setan%20%281982%29/subs/english.vtt",
           "default": false
         }
-      ]
+      ],
+      "imdbId": "tt0281048",
+      "thumbVersion": "1797641157"
     },
     {
       "id": "Stealing Raden Saleh",
@@ -209,7 +217,9 @@
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-6/main/Stealing%20Raden%20Saleh/subs/english.vtt",
           "default": false
         }
-      ]
+      ],
+      "imdbId": "tt13484872",
+      "thumbVersion": "1797641157"
     },
     {
       "id": "The Sinking Of Van Der Wijck",
@@ -270,7 +280,9 @@
           "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-2/main/The%20Sinking%20Of%20Van%20Der%20Wijck/subs/chinese_traditional.vtt",
           "default": false
         }
-      ]
+      ],
+      "imdbId": "tt3418604",
+      "thumbVersion": "1797641157"
     }
   ]
 }
