@@ -7,8 +7,8 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-19T01:09:52Z",
-  "count": 7,
+  "generatedAt": "2026-12-19T01:19:24Z",
+  "count": 8,
   "clips": [
     {
       "id": "212 Warrior",
@@ -181,6 +181,52 @@
       ],
       "imdbId": "tt28856462",
       "thumbVersion": "1797641157"
+    },
+    {
+      "id": "Comic 8 Revolution_ Santet K4bin3t",
+      "folder": "Comic 8 Revolution_ Santet K4bin3t",
+      "title": "Comic 8 Revolution: Santet K4bin3t",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-8",
+      "branch": "main",
+      "src": "Comic 8 Revolution_ Santet K4bin3t/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-8/main/Comic%208%20Revolution_%20Santet%20K4bin3t/index.m3u8",
+      "thumbnail": "Comic 8 Revolution_ Santet K4bin3t/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-8/main/Comic%208%20Revolution_%20Santet%20K4bin3t/thumb.jpg",
+      "duration": 6609.42,
+      "durationLabel": "1:50:09",
+      "segments": 823,
+      "fileCount": 829,
+      "sizeMB": 2026.08,
+      "createdAt": "2026-12-19T01:13:09Z",
+      "imdbId": "tt38623880",
+      "subtitles": [
+        {
+          "id": "indonesia_cc",
+          "lang": "id",
+          "label": "Indonesia (CC)",
+          "src": "Comic 8 Revolution_ Santet K4bin3t/subs/indonesia_cc.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-8/main/Comic%208%20Revolution_%20Santet%20K4bin3t/subs/indonesia_cc.vtt",
+          "default": true
+        },
+        {
+          "id": "indonesia_forced",
+          "lang": "id",
+          "label": "Indonesia (Forced)",
+          "src": "Comic 8 Revolution_ Santet K4bin3t/subs/indonesia_forced.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-8/main/Comic%208%20Revolution_%20Santet%20K4bin3t/subs/indonesia_forced.vtt",
+          "default": false
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "Comic 8 Revolution_ Santet K4bin3t/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-8/main/Comic%208%20Revolution_%20Santet%20K4bin3t/subs/english.vtt",
+          "default": false
+        }
+      ]
     },
     {
       "id": "Kartini Princess of Java",
