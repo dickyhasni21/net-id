@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FILEM — Video Player</title>
-  <link rel="stylesheet" href="./assets/style.css?v=14" />
+  <link rel="stylesheet" href="./assets/style.css?v=17" />
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
-  <script src="./assets/player.js?v=14" defer></script>
+  <script src="./assets/player.js?v=17" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -57,6 +57,7 @@
         <div id="subtitleOverlayTop" class="subtitle-overlay subtitle-overlay-top hidden" aria-live="polite"></div>
         <div id="subtitleOverlay" class="subtitle-overlay hidden" aria-live="polite"></div>
         <div id="fsFloatingBar" class="fs-floating-bar">
+          <button id="fsAudioCycleBtn" class="fs-pill-btn hidden" type="button" title="Ganti Bahasa Audio (A)">Audio</button>
           <button id="fsSubCycleBtn" class="fs-pill-btn hidden" type="button" title="Ganti / Matikan Subtitle (C)">CC</button>
           <button id="fsToggleBtn" class="fs-pill-btn" type="button" title="Layar Penuh (F)">⛶ Fullscreen</button>
         </div>
@@ -76,6 +77,7 @@
               <input id="autoNextToggle" type="checkbox" checked />
               <span>Auto-Next</span>
             </label>
+            <select id="audioSelect" class="select hidden" aria-label="Pilih bahasa audio"></select>
             <select id="subtitleSelect" class="select hidden" aria-label="Pilih subtitle"></select>
             <select id="subtitleSizeSelect" class="select hidden" aria-label="Ukuran teks subtitle" title="Ukuran teks subtitle">
               <option value="sm">Teks: Kecil</option>
@@ -89,6 +91,7 @@
 
         <div class="meta-row">
           <span id="metaDuration" class="meta-chip">Durasi: —</span>
+          <span id="metaAudio" class="meta-chip hidden">Audio: —</span>
           <span id="metaSubtitles" class="meta-chip hidden">Subtitle: —</span>
         </div>
 
@@ -115,7 +118,7 @@
   </main>
 
   <footer id="footerBar" class="footer">
-    <span>Shortcut Player: <kbd>N</kbd> Next • <kbd>P</kbd> Prev • <kbd>C</kbd> Subtitle • <kbd>F</kbd> Fullscreen • <kbd>M</kbd> Mute</span>
+    <span>Shortcut Player: <kbd>N</kbd> Next • <kbd>P</kbd> Prev • <kbd>A</kbd> Audio • <kbd>C</kbd> Subtitle • <kbd>F</kbd> Fullscreen • <kbd>M</kbd> Mute</span>
   </footer>
 </body>
 </html>
