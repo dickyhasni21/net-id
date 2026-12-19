@@ -1,9 +1,24 @@
 (() => {
   "use strict";
 
-  const MAIN_REPO_FULL = "dickyhasni21/net-id";
-  const DEFAULT_REPO_RAW_BASE =
-    "https://raw.githubusercontent.com/dickyhasni21/net-id/main/";
+  function detectHostedGitHubRepo() {
+    const h = (window.location.hostname || "").toLowerCase();
+    const m = h.match(/^([^.]+)\.github\.io$/);
+    if (!m) return null;
+    const owner = m[1];
+    const segs = (window.location.pathname || "/").split("/").filter(Boolean);
+    const repo = segs[0] || `${owner}.github.io`;
+    return {
+      owner,
+      repo,
+      full: `${owner}/${repo}`,
+      rawBase: `https://raw.githubusercontent.com/${owner}/${repo}/main/`,
+    };
+  }
+
+  const HOSTED_REPO = detectHostedGitHubRepo();
+  let mainRepoFull = HOSTED_REPO ? HOSTED_REPO.full : "";
+  const DEFAULT_REPO_RAW_BASE = HOSTED_REPO ? HOSTED_REPO.rawBase : "";
   const BASE_PAGE_TITLE = "FILEM — Video Player";
 
   const brandHome = document.getElementById("brandHome");
@@ -368,13 +383,21 @@
     return clip.remoteUrl || toRepoRawUrl(clip.src);
   }
 
+  function appendThumbVersion(url, clip) {
+    if (!url || !clip || !clip.thumbVersion) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    return `${url}${sep}v=${encodeURIComponent(String(clip.thumbVersion))}`;
+  }
+
   function getRemoteThumbUrl(clip) {
-    if (clip.remoteThumbnail) return clip.remoteThumbnail;
-    return clip.thumbnail ? toRepoRawUrl(clip.thumbnail) : null;
+    const base = clip.remoteThumbnail || (clip.thumbnail ? toRepoRawUrl(clip.thumbnail) : null);
+    return appendThumbVersion(base, clip);
   }
 
   function isExternalDataRepo(clip) {
-    return Boolean(clip.repo && clip.repo.toLowerCase() !== MAIN_REPO_FULL.toLowerCase());
+    if (!clip.repo) return false;
+    if (!mainRepoFull) return true;
+    return clip.repo.toLowerCase() !== mainRepoFull.toLowerCase();
   }
 
   function withCacheBust(url) {
@@ -968,9 +991,9 @@
     const remoteThumb = getRemoteThumbUrl(clip);
     if (!clip.thumbnail && !remoteThumb) return null;
     if (isFileProtocol) return remoteThumb;
-    if (isLocalHost) return clip.thumbnail ? toLocalUrl(clip.thumbnail) : remoteThumb;
+    if (isLocalHost) return clip.thumbnail ? appendThumbVersion(toLocalUrl(clip.thumbnail), clip) : remoteThumb;
     if (isExternalDataRepo(clip)) return remoteThumb;
-    return clip.thumbnail ? toLocalUrl(clip.thumbnail) : remoteThumb;
+    return clip.thumbnail ? appendThumbVersion(toLocalUrl(clip.thumbnail), clip) : remoteThumb;
   }
 
   function updateNavButtons() {
@@ -1299,18 +1322,6 @@
       thumbWrap.className = "thumb-wrap";
       thumbWrap.appendChild(createThumbImage(clip));
 
-      const dur = document.createElement("span");
-      dur.className = "thumb-duration";
-      dur.textContent = clip.durationLabel || "00:00";
-      thumbWrap.appendChild(dur);
-
-      if (Array.isArray(clip.subtitles) && clip.subtitles.length > 0) {
-        const cc = document.createElement("span");
-        cc.className = "thumb-cc-badge";
-        cc.textContent = "CC";
-        thumbWrap.appendChild(cc);
-      }
-
       const body = document.createElement("div");
       body.className = "clip-item-body";
 
@@ -1318,7 +1329,16 @@
       title.className = "clip-item-title";
       title.textContent = clip.title || clip.id;
 
+      const metaParts = [clip.durationLabel || "00:00"];
+      if (Array.isArray(clip.subtitles) && clip.subtitles.length > 0) {
+        metaParts.push(clip.subtitles.length > 1 ? `CC (${clip.subtitles.length})` : "CC");
+      }
+      const meta = document.createElement("div");
+      meta.className = "clip-item-meta";
+      meta.textContent = metaParts.join(" • ");
+
       body.appendChild(title);
+      body.appendChild(meta);
       btn.appendChild(thumbWrap);
       btn.appendChild(body);
       btn.addEventListener("click", () =>
@@ -1608,23 +1628,31 @@
           return await resp.json();
         }
       } catch {
-        // fallback ke repo
+        // fallback ke raw repo milik domain ini sendiri
       }
     }
 
-    const repoResp = await fetch(withCacheBust(DEFAULT_REPO_RAW_BASE + "clips.json"), {
-      cache: "no-store",
-    });
-    if (!repoResp.ok) {
+    if (DEFAULT_REPO_RAW_BASE) {
+      const repoResp = await fetch(withCacheBust(DEFAULT_REPO_RAW_BASE + "clips.json"), {
+        cache: "no-store",
+      });
+      if (repoResp.ok) {
+        return await repoResp.json();
+      }
       throw new Error(`HTTP ${repoResp.status}`);
     }
-    return await repoResp.json();
+
+    throw new Error("clips.json tidak ditemukan.");
   }
 
   async function fetchOptionalPreviews() {
-    const urls = isFileProtocol
-      ? [DEFAULT_REPO_RAW_BASE + "live_previews.json"]
-      : ["./live_previews.json", DEFAULT_REPO_RAW_BASE + "live_previews.json"];
+    const urls = [];
+    if (!isFileProtocol) {
+      urls.push("./live_previews.json");
+    }
+    if (repoRawBase) {
+      urls.push(repoRawBase + "live_previews.json");
+    }
     for (const u of urls) {
       try {
         const resp = await fetch(withCacheBust(u), { cache: "no-store" });
@@ -1653,6 +1681,9 @@
       const data = await fetchManifest();
       if (data.repo && data.repo.rawUrl) {
         repoRawBase = data.repo.rawUrl;
+      }
+      if (data.repo && data.repo.owner && data.repo.name) {
+        mainRepoFull = `${data.repo.owner}/${data.repo.name}`;
       }
 
       const mainClips = Array.isArray(data.clips) ? data.clips : [];
