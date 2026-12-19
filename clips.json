@@ -7,8 +7,8 @@
     "rawUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id/main/",
     "githubUrl": "https://github.com/dickyhasni21/net-id"
   },
-  "generatedAt": "2026-12-19T00:46:14Z",
-  "count": 6,
+  "generatedAt": "2026-12-19T01:09:52Z",
+  "count": 7,
   "clips": [
     {
       "id": "212 Warrior",
@@ -48,6 +48,92 @@
       ],
       "imdbId": "tt6730970",
       "thumbVersion": "1797641157"
+    },
+    {
+      "id": "Abadi Nan Jaya",
+      "folder": "Abadi Nan Jaya",
+      "title": "Abadi Nan Jaya",
+      "description": "",
+      "tags": [],
+      "repo": "dickyhasni21/net-id-data-7",
+      "branch": "main",
+      "src": "Abadi Nan Jaya/index.m3u8",
+      "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/index.m3u8",
+      "thumbnail": "Abadi Nan Jaya/thumb.jpg",
+      "remoteThumbnail": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/thumb.jpg",
+      "duration": 7061.72,
+      "durationLabel": "1:57:42",
+      "segments": 1335,
+      "fileCount": 1346,
+      "sizeMB": 3327.79,
+      "createdAt": "2026-12-19T00:59:47Z",
+      "imdbId": "tt32643830",
+      "subtitles": [
+        {
+          "id": "indonesia",
+          "lang": "id",
+          "label": "Indonesia",
+          "src": "Abadi Nan Jaya/subs/indonesia.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/indonesia.vtt",
+          "default": true
+        },
+        {
+          "id": "indonesia_cc",
+          "lang": "id",
+          "label": "Indonesia (CC)",
+          "src": "Abadi Nan Jaya/subs/indonesia_cc.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/indonesia_cc.vtt",
+          "default": false
+        },
+        {
+          "id": "indonesia_forced",
+          "lang": "id",
+          "label": "Indonesia (Forced)",
+          "src": "Abadi Nan Jaya/subs/indonesia_forced.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/indonesia_forced.vtt",
+          "default": false
+        },
+        {
+          "id": "english",
+          "lang": "en",
+          "label": "English",
+          "src": "Abadi Nan Jaya/subs/english.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/english.vtt",
+          "default": false
+        },
+        {
+          "id": "english_2",
+          "lang": "en",
+          "label": "English #2",
+          "src": "Abadi Nan Jaya/subs/english_2.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/english_2.vtt",
+          "default": false
+        },
+        {
+          "id": "english_cc",
+          "lang": "en",
+          "label": "English (CC)",
+          "src": "Abadi Nan Jaya/subs/english_cc.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/english_cc.vtt",
+          "default": false
+        },
+        {
+          "id": "english_forced",
+          "lang": "en",
+          "label": "English (Forced)",
+          "src": "Abadi Nan Jaya/subs/english_forced.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/english_forced.vtt",
+          "default": false
+        },
+        {
+          "id": "chinese",
+          "lang": "zh",
+          "label": "Chinese",
+          "src": "Abadi Nan Jaya/subs/chinese.vtt",
+          "remoteUrl": "https://raw.githubusercontent.com/dickyhasni21/net-id-data-7/main/Abadi%20Nan%20Jaya/subs/chinese.vtt",
+          "default": false
+        }
+      ]
     },
     {
       "id": "Agak Laen",
